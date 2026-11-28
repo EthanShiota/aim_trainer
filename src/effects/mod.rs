@@ -6,13 +6,14 @@ use crate::{
 };
 
 use crate::scoreing::Score;
-use bevy::prelude::*;
+use bevy::{asset::embedded_asset, prelude::*};
 use tracing::instrument;
 
 pub struct EffectPlugin;
 
 impl Plugin for EffectPlugin {
     fn build(&self, app: &mut App) {
+        embedded_asset!(app, "hit_sound.ogg");
         app.add_observer(on_slider_head)
             .add_observer(on_slider_tail)
             .add_observer(on_slider_tick)
@@ -26,7 +27,7 @@ pub fn hit_sound(sound_settings: Res<SoundSettings>) -> impl Scene {
     bsn! {
         AudioPlayer(
             {
-                if let Some(sfx) = sound_settings.sfx_override.clone() {sfx} else {"audio/Creams.ogg".to_string()}
+                if let Some(sfx) = sound_settings.sfx_override.clone() {sfx} else {"embedded://aim_game/effects/hit_sound.ogg".to_string()}
             }
         )
         PlaybackSettings {

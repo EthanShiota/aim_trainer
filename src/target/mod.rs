@@ -5,7 +5,8 @@ use std::{
 };
 
 use bevy::{
-    camera::visibility::RenderLayers, input::common_conditions::input_just_pressed, prelude::*,
+    asset::embedded_asset, camera::visibility::RenderLayers,
+    input::common_conditions::input_just_pressed, prelude::*,
 };
 mod components;
 pub mod events;
@@ -37,6 +38,7 @@ pub struct TargetSchedule;
 
 impl Plugin for TargetPlugin {
     fn build(&self, app: &mut App) {
+        embedded_asset!(app, "target_material.wesl");
         app.add_systems(Startup, setup_plugin)
             .insert_resource(DebugMode(false))
             .init_state::<SpawnerState>()

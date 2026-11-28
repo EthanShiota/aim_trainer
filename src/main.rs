@@ -178,6 +178,7 @@ fn main() {
             target::TargetPlugin,
             state::StatePlugin,
             database::DatabasePlugin,
+            crosshair::CrosshairPlugin,
         ))
         .add_plugins(SettingsPlugin::new("com.github.EthanShiota.aim_trainer"))
         .init_resource::<GameSettings>()
@@ -287,6 +288,7 @@ fn setup_ui(
             height: percent(100.),
         }
     });
+
     commands.insert_resource(Crosshair(crosshair));
 
     // commands.spawn((

@@ -1,4 +1,11 @@
-use bevy::{prelude::*, render::render_resource::AsBindGroup};
+use bevy::{asset::embedded_asset, prelude::*, render::render_resource::AsBindGroup};
+
+pub struct CrosshairPlugin;
+impl Plugin for CrosshairPlugin {
+    fn build(&self, app: &mut App) {
+        embedded_asset!(app, "crosshair.wesl");
+    }
+}
 
 #[derive(AsBindGroup, Clone, Asset, Reflect)]
 pub struct CrosshairMaterial {
@@ -34,6 +41,6 @@ impl Default for CrosshairMaterial {
 
 impl UiMaterial for CrosshairMaterial {
     fn fragment_shader() -> bevy::shader::ShaderRef {
-        "shaders/crosshair.wesl".into()
+        "embedded://aim_game/crosshair/crosshair.wesl".into()
     }
 }

@@ -1,4 +1,6 @@
 #![allow(unused)]
+use bevy::asset::embedded_asset;
+use bevy::asset::io::embedded::GetAssetServer;
 use bevy::camera::visibility::RenderLayers;
 use bevy::color::ColorCurve;
 use bevy::color::palettes::css::{DARK_BLUE, LIGHT_BLUE, RED, TURQUOISE};
@@ -39,6 +41,7 @@ use crate::{GameplaySettings, SoundSettings};
 pub struct CurvePlugin;
 impl Plugin for CurvePlugin {
     fn build(&self, app: &mut App) {
+        embedded_asset!(app, "curve_marker.wesl");
         app.add_systems(
             Update,
             (curve_marker_gizmos.run_if(resource_equals(DebugMode(true))),),
@@ -118,7 +121,7 @@ struct AnimateCurveMarker;
 
 impl Material for CurveMarkerMaterial {
     fn fragment_shader() -> bevy::shader::ShaderRef {
-        "shaders/curve_marker.wesl".into()
+        "embedded://aim_game/target/components/marker/curve_marker.wesl".into()
     }
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Blend
