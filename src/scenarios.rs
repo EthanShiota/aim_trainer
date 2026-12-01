@@ -1,11 +1,12 @@
 #![allow(unused)]
 use bevy::{
-    color::palettes::css::RED,
+    color::palettes::{css::RED, tailwind::LIME_300},
     curve::cubic_splines::{self, LinearSpline},
     math::{
         NormedVectorSpace, VectorSpace,
         ops::{abs, atan, atan2},
     },
+    mesh::primitives,
     prelude::*,
 };
 use bevy_egui::egui::{emath::Float, os};
@@ -27,6 +28,7 @@ use tracing::{Level, event, instrument};
 
 trait OsuPixelTransform {
     fn to_world(&self, point: Vec2) -> Vec3;
+    fn backdrop_scene(&self) -> Box<dyn Scene>;
     fn create_curve_marker(&self, params: CurveMarkerParams) -> (CurveMarker, Marker) {
         let CurveMarkerParams {
             curve_type,
@@ -42,9 +44,9 @@ trait OsuPixelTransform {
             parser::CurveType::Bezier => {
                 let curve = loop_curve(
                     points_to_bezier(points)
-                        .map(|p| self.to_world(p))
                         .reparametrize_linear(Interval::new(0., curve_duration).unwrap())
-                        .unwrap(),
+                        .unwrap()
+                        .map(|p| self.to_world(p)),
                     slides,
                     curve_duration,
                 );
@@ -165,12 +167,11 @@ trait OsuPixelTransform {
                 let c = LinearSpline::new(s)
                     .to_curve()
                     .unwrap()
-                    .map(|p| self.to_world(p))
                     .reparametrize_linear(interval(0., s[0].distance(s[1])).unwrap())
                     .unwrap();
                 FunctionCurve::new(
                     c.domain(),
-                    Box::new(move |t| c.sample_unchecked(t)) as Box<dyn Fn(f32) -> Vec3>,
+                    Box::new(move |t| c.sample_unchecked(t)) as Box<dyn Fn(f32) -> Vec2>,
                 )
             })
             .reduce(|acc, elm| {
@@ -179,7 +180,8 @@ trait OsuPixelTransform {
             })
             .unwrap()
             .reparametrize_linear(Interval::new(0., curve_duration).unwrap())
-            .unwrap();
+            .unwrap()
+            .map(|p| self.to_world(p));
         loop_curve(curve, slides, curve_duration)
     }
 }
@@ -187,6 +189,7 @@ trait OsuPixelTransform {
 use crate::{
     AudioBuffer, EditMode, GameplaySettings, SoundSettings,
     scoreing::Score,
+    state::AppState,
     target::{self, BeatMap, CurveMarker, Marker, TargetMarker, TargetResource},
 };
 use parser::{BeatMapOsu, Point, SliderParams, TimingPoint};
@@ -255,13 +258,38 @@ impl Default for RectangularTransform {
 
 impl OsuPixelTransform for RectangularTransform {
     fn to_world(&self, point: Vec2) -> Vec3 {
-        // default 30.
         let width = self.width;
         let height = self.height;
+        // bottom right in osu! pixels, (0,0) is top left
         let (max_x, max_y) = (512f32, 384f32);
         let x = (point.x / max_x) * width - width / 2.;
         let y = (1. - point.y / max_y) * height - height / 2.;
+        if abs(x) > width / 2. || abs(y) > height / 2. {
+            warn!(x, y);
+        }
         vec3(x, y, -self.distance)
+    }
+
+    fn backdrop_scene(&self) -> Box<dyn Scene> {
+        // bottom right
+        let br = self.to_world(vec2(512., 384.));
+
+        // top left
+        let tl = self.to_world(vec2(0., 0.));
+
+        // away from camera is -z
+        let mesh = Cuboid::from_corners(br.with_z(0.), tl.with_z(-1.))
+            .mesh()
+            .build();
+
+        Box::new(bsn! {
+            Mesh3d({asset_value(mesh)})
+            MeshMaterial3d<StandardMaterial>(asset_value({StandardMaterial::from_color(LIME_300)}))
+            DespawnOnExit<AppState>(AppState::InGame)
+            Transform {
+                translation: vec3(0.,0., -(self.distance + 1.))
+            }
+        })
     }
 }
 
@@ -433,10 +461,13 @@ pub fn osu(
     target_resource.mesh = meshes.add(Sphere::new(
         osu_beat_map.difficulty.circle_size * gameplay_settings.target_scale,
     ));
+
+    let backdrop = osu_transform.backdrop_scene();
     let beat_map = BeatMap {
         song: audio.add(AudioBuffer(audio_buffer)),
         target_curves,
         target_markers,
+        backdrop,
     };
 
     debug!("leadin: {:?}", leadin);

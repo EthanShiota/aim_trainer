@@ -119,7 +119,7 @@ fn setup_plugin(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>) {
             Oklcha::new(0.7507, 0.1372, (i as f32 * 22.5) % 360., 1.).into()
         })));
     commands.insert_resource(TargetResource {
-        mesh: meshes.add(Sphere::new(2.)),
+        mesh: meshes.add(Sphere::new(1.)),
         ring_start: 0.,
         ring_end: PI / 2.,
         easing: EasingCurve::new(0., 1., EaseFunction::Linear),

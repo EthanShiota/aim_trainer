@@ -11,6 +11,8 @@ pub struct BeatMap {
     pub song: Handle<AudioBuffer>,
     pub target_markers: Vec<(TargetMarker, Marker, Transform)>,
     pub target_curves: Vec<(CurveMarker, Marker)>,
+    // Backdrop, shows where hitobj can spawn
+    pub backdrop: Box<dyn Scene>,
 }
 
 #[derive(Resource)]
@@ -59,6 +61,8 @@ impl BeatMap {
         for (curve_marker, marker) in self.target_curves {
             commands.spawn((curve_marker, marker, DespawnOnExit(AppState::InGame)));
         }
+
+        commands.spawn_scene(self.backdrop);
         BeatMapResource {
             scene_timer: Duration::ZERO,
             music_player,

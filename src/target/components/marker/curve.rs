@@ -202,8 +202,6 @@ fn on_spawn_hint(
     let preempt = marker.spawn_time - marker.preempt;
     // show curve
 
-    // TODO: new line material
-
     let mesh_curve = curve_marker.curve.clone().reparametrize(
         Interval::new(
             0.,

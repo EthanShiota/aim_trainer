@@ -189,7 +189,7 @@ fn main() {
         .add_audio_source::<AudioBuffer>()
         // INFO: Setup world when entering game
         // lights + camera + ui
-        .add_systems(OnEnter(AppState::InGame), (setup_ui, terrian))
+        .add_systems(OnEnter(AppState::InGame), setup_ui)
         .add_systems(Update, bevy::ui::widget::update_viewport_render_target_size)
         // INFO: Egui context systems
         .add_systems(
@@ -366,7 +366,7 @@ fn light_and_cameras(
             Exposure { ev100: 8. },
             Msaa::Off,
         ),
-        Transform::from_xyz(0., 5., 0.),
+        Transform::from_xyz(0., 0., 0.),
         PlayerCamera,
         FPSCamera::default(),
     ));
