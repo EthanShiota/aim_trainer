@@ -45,7 +45,7 @@ impl Plugin for TargetPlugin {
             // INFO: Target Material
             .add_plugins(MaterialPlugin::<TargetMaterial>::default())
             .add_plugins(MarkerPlugin)
-            .add_plugins(TimingRingPlugin)
+            //.add_plugins(TimingRingPlugin)
             // Order matters because cull_active removes if the input is not held which is true when
             // active is inserted
             .add_systems(
