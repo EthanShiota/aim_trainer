@@ -8,6 +8,7 @@ mod scoreing;
 mod state;
 mod target;
 
+use bevy::asset::{embedded_asset, load_embedded_asset};
 use bevy::audio::AddAudioSource;
 use bevy::camera::Exposure;
 use bevy::camera::Projection::Perspective;
@@ -123,8 +124,9 @@ pub enum GameAction {
 }
 
 fn main() {
-    App::new()
-        .insert_resource(GrabMouse(false))
+    let mut app = App::new();
+
+    app.insert_resource(GrabMouse(false))
         .insert_resource(PickingSettings {
             is_enabled: true,
             is_input_enabled: true,
@@ -199,8 +201,21 @@ fn main() {
         )
         // INFO: Sync settings to game systems
         .add_systems(OnExit(AppState::Menu), sync_game_settings)
-        .add_systems(Startup, light_and_cameras)
-        .run();
+        .add_systems(Startup, light_and_cameras);
+
+    embedded_asset!(
+        app,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_skybox.ktx2"
+    );
+    embedded_asset!(
+        app,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_diffuse.ktx2"
+    );
+    embedded_asset!(
+        app,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_specular.ktx2"
+    );
+    app.run();
 }
 
 #[derive(Component, Default, Clone)]
@@ -332,12 +347,18 @@ fn light_and_cameras(
     game_settings: Res<GameSettings>,
     asset_server: ResMut<AssetServer>,
 ) {
-    let skybox: Handle<Image> =
-        asset_server.load("textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_skybox.ktx2");
-    let diffuse: Handle<Image> =
-        asset_server.load("textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_diffuse.ktx2");
-    let specular: Handle<Image> =
-        asset_server.load("textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_specular.ktx2");
+    let skybox: Handle<Image> = load_embedded_asset!(
+        &*asset_server,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_skybox.ktx2"
+    );
+    let diffuse: Handle<Image> = load_embedded_asset!(
+        &*asset_server,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_diffuse.ktx2"
+    );
+    let specular: Handle<Image> = load_embedded_asset!(
+        &*asset_server,
+        "../assets/textures/skybox/NightSky008/NightSkyHDRI008_8K_HDR_specular.ktx2"
+    );
 
     commands.spawn((
         Camera3d::default(),
