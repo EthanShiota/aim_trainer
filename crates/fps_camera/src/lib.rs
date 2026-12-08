@@ -1,16 +1,6 @@
-#![allow(unused)]
-use std::f32::{
-    self,
-    consts::{PI, TAU},
-};
+use std::f32::{self, consts::PI};
 
-use bevy::{
-    app::AnimationSystems,
-    input::mouse::AccumulatedMouseMotion,
-    picking::mesh_picking::ray_cast::RayCastVisibility::Visible,
-    prelude::*,
-    window::{CursorOptions, PrimaryWindow},
-};
+use bevy::{input::mouse::AccumulatedMouseMotion, prelude::*};
 
 #[derive(Resource, Reflect)]
 pub struct FPSCameraConfig {
@@ -53,21 +43,12 @@ impl Plugin for FPSCameraPlugin {
             .add_systems(Update, update);
     }
 }
-fn setup(mut q_player_transform: Query<(&Transform, &mut FPSCamera)>) {
-    for (player_transform, mut fps_camera) in q_player_transform.iter_mut() {
-        let (z, y, x) = player_transform.rotation.to_euler(EulerRot::ZYX);
-        fps_camera.pitch = y;
-        fps_camera.yaw = x;
-    }
-}
 
 #[derive(Resource, Clone, Copy, DerefMut, Deref)]
 pub struct GrabMouse(pub bool);
 fn update(
-    mut q_fps_camera: Single<(&mut FPSCamera, &mut Transform)>,
-    key_input: Res<ButtonInput<KeyCode>>,
-    mut grab_mouse: ResMut<GrabMouse>,
-    mut q_primary_window: Query<(&mut Window, &mut CursorOptions), With<PrimaryWindow>>,
+    q_fps_camera: Single<(&mut FPSCamera, &mut Transform)>,
+    grab_mouse: ResMut<GrabMouse>,
     mouse_motion: Res<AccumulatedMouseMotion>,
     config: Res<FPSCameraConfig>,
 ) {
@@ -79,10 +60,9 @@ fn update(
     debug!(?state);
 
     if mouse_motion.delta != Vec2::ZERO {
-        let (dx, dy) = mouse_motion.delta.into();
         state.pitch = (state.pitch - (mouse_motion.delta.y * config.sensitivity * RADIANS_PER_DOT))
             .clamp(-PI / 2., PI / 2.);
-        state.yaw -= (mouse_motion.delta.x * config.sensitivity * RADIANS_PER_DOT);
+        state.yaw -= mouse_motion.delta.x * config.sensitivity * RADIANS_PER_DOT;
         transform.rotation = Quat::from_euler(EulerRot::ZYX, 0.0, state.yaw, state.pitch);
     }
 }
