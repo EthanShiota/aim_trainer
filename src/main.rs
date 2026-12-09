@@ -35,7 +35,7 @@ use crate::menus::DisplayInState;
 use crate::scenarios::RectangularTransform;
 use crate::scoreing::Score;
 use crate::target::{CurveMarker, CurveMarkerMaterial, Marker, TargetMarker, TargetResource};
-use fps_camera::{FPSCamera, FPSCameraPlugin, GrabMouse};
+use fps_camera::{FPSCamera, FPSCameraPlugin, GrabMouse, PlayerController, PlayerControllerPlugin};
 
 #[derive(Resource, Clone, SettingsGroup, Reflect)]
 #[reflect(Resource, SettingsGroup, Default)]
@@ -181,6 +181,7 @@ fn main() {
             state::StatePlugin,
             database::DatabasePlugin,
             crosshair::CrosshairPlugin,
+            PlayerControllerPlugin,
         ))
         .add_plugins(SettingsPlugin::new("com.github.EthanShiota.aim_trainer"))
         .init_resource::<GameSettings>()

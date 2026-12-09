@@ -2,6 +2,9 @@ use std::f32::{self, consts::PI};
 
 use bevy::{input::mouse::AccumulatedMouseMotion, prelude::*};
 
+mod controller;
+pub use controller::{PlayerController, PlayerControllerPlugin};
+
 #[derive(Resource, Reflect)]
 pub struct FPSCameraConfig {
     pub sensitivity: f32,

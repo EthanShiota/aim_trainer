@@ -1,12 +1,12 @@
 use crate::state::AppState;
 use crate::target::events::TargetHit;
 use crate::target::{DebugMode, Marker, Target};
-use crate::{GameAction, GameState};
+use crate::{GameAction, GameState, PlayerCamera};
 use bevy::input_focus::InputFocus;
 use bevy::text::EditableText;
 use bevy::window::{PrimaryWindow, WindowMode};
 use bevy_egui::input::EguiWantsInput;
-use fps_camera::FPSCamera;
+use fps_camera::{FPSCamera, PlayerController};
 
 use super::GameSettings;
 use bevy::app::AnimationSystems;
@@ -75,6 +75,7 @@ fn global_binds(
     focus: Res<InputFocus>,
     q_window: Query<&Window>,
     q_text: Query<&EditableText>,
+    mut q_cam: Query<(Entity, Has<PlayerController>, &mut Transform), With<PlayerCamera>>,
     mut commands: Commands,
     mut ui_debug: ResMut<GlobalUiDebugOptions>,
 ) {
@@ -101,6 +102,20 @@ fn global_binds(
 
     if key_input.just_pressed(KeyCode::Comma) {
         commands.set_state(AppState::UiDebug);
+    }
+
+    if key_input.just_pressed(KeyCode::Backslash) {
+        if let Ok((cam, has_controller, mut transform)) = q_cam.single_mut() {
+            if has_controller {
+                commands.entity(cam).remove::<PlayerController>();
+                transform.translation = Vec3::ZERO;
+            } else {
+                commands.entity(cam).insert(PlayerController {
+                    impulse: 80.,
+                    max_velocity: Vec3::splat(200.)
+                });
+            }
+        }
     }
 }
 
