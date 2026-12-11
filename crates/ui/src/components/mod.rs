@@ -1,8 +1,10 @@
 mod display_in_state;
+mod hud;
 mod layout;
 mod value_slider;
 
 pub use display_in_state::{DisplayInState, apply_display_in_state};
+pub use hud::{ResourceDisplay, ResourceDisplayPlugin};
 pub use layout::*;
 pub use value_slider::ValueSlider;
 

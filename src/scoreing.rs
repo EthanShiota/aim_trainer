@@ -16,7 +16,7 @@ use ui::spacing;
 use crate::AppState;
 pub struct ScoringPlugin;
 
-#[derive(Resource)]
+#[derive(Resource, Clone)]
 pub struct Score {
     pub points: f64,
     pub overall_difficulty: f32,
@@ -46,7 +46,7 @@ impl From<&Score> for database::commands::InsertBeatmap {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct HitCounts {
     n300: u32,
     n100: u32,
@@ -123,9 +123,7 @@ struct ScoreDisplay;
 
 impl Plugin for ScoringPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(OnEnter(AppState::InGame), setup)
-            .add_systems(Update, (update_score).run_if(in_state(AppState::InGame)))
-            .add_systems(Update, tick.run_if(in_state(AppState::InGame)));
+        app.add_systems(Update, tick.run_if(in_state(AppState::InGame)));
     }
 }
 
@@ -200,35 +198,5 @@ fn tick(
         if lifetime.0.just_finished() {
             commands.entity(ent).trigger(LifetimeEvent);
         }
-    }
-}
-
-fn setup(mut commands: Commands) {
-    commands.spawn_scene(bsn! {
-        Node {
-            display: Display::Flex,
-            flex_direction: FlexDirection::Row
-            align_self: AlignSelf::Start,
-            justify_content: JustifyContent::Start,
-            padding: spacing::MD,
-            width: vw(100.),
-        }
-        Children [
-            ScoreDisplay
-            Text("hello")
-            TextFont {
-                font_size: px(44.),
-            }
-            ThemeTextColor(tokens::TEXT_MAIN)
-        ]
-        DespawnOnExit::<AppState>(AppState::InGame)
-    });
-}
-
-fn update_score(score: If<Res<Score>>, mut q_display: Query<&mut Text, With<ScoreDisplay>>) {
-    if let Ok(mut text) = q_display.single_mut() {
-        let points = score.points;
-        let acc = score.hit_counts.accuracy() * 100.;
-        *text.get_text_mut() = format!("{acc:.1}% {points}",);
     }
 }

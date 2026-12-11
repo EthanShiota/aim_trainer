@@ -1,6 +1,7 @@
 mod crosshair;
 mod edit_mode;
 mod effects;
+mod hud;
 mod input;
 mod menus;
 mod scenarios;
@@ -35,7 +36,7 @@ use crate::menus::DisplayInState;
 use crate::scenarios::RectangularTransform;
 use crate::scoreing::Score;
 use crate::target::{CurveMarker, CurveMarkerMaterial, Marker, TargetMarker, TargetResource};
-use fps_camera::{FPSCamera, FPSCameraPlugin, GrabMouse, PlayerController, PlayerControllerPlugin};
+use fps_camera::{FPSCamera, FPSCameraPlugin, GrabMouse, PlayerControllerPlugin};
 
 #[derive(Resource, Clone, SettingsGroup, Reflect)]
 #[reflect(Resource, SettingsGroup, Default)]
@@ -171,6 +172,7 @@ fn main() {
         // )
         .add_plugins((
             FPSCameraPlugin,
+            PlayerControllerPlugin,
             EguiPlugin::default(),
             edit_mode::EditPlugin,
             menus::MenuPlugin,
@@ -181,7 +183,7 @@ fn main() {
             state::StatePlugin,
             database::DatabasePlugin,
             crosshair::CrosshairPlugin,
-            PlayerControllerPlugin,
+            hud::HudPlugin,
         ))
         .add_plugins(SettingsPlugin::new("com.github.EthanShiota.aim_trainer"))
         .init_resource::<GameSettings>()
