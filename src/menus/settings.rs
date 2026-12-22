@@ -6,7 +6,11 @@ use bevy::{
         controls::{
             FeathersButton, FeathersNumberInput, NumberInputPrecision, NumberInputStep, SoftLimit,
         },
-        theme::{InheritableThemeTextColor, ThemeBorderColor, ThemedText},
+        font_styles::InheritableFont,
+        theme::{
+            InheritableThemeTextColor, ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor,
+            ThemedText,
+        },
         tokens::{self},
     },
     picking::hover::Hovered,
@@ -85,7 +89,7 @@ pub fn settings_tab() -> impl Scene {
             row_gap: spacing::SM,
         }
         ThemeBorderColor(tokens::MENU_BORDER)
-        @ui::card(true)
+        @ui::card(false)
         InheritableThemeTextColor(tokens::TEXT_MAIN)
 
         Children [

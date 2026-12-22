@@ -61,6 +61,7 @@ pub mod transition {
 
     pub(crate) fn ui_debug(mut commands: Commands) {
         // INFO: Hook for debug window
+        ui::spawn_widget_gallery(commands);
     }
 
     pub(crate) fn score_summery(

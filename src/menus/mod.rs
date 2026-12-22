@@ -18,16 +18,21 @@ use bevy::{
         },
         tokens::{self, MENU_BG, MENU_BORDER},
     },
-    input_focus::tab_navigation::{TabGroup, TabIndex},
+    input::keyboard::KeyboardInput,
+    input_focus::{
+        FocusGained, FocusLost, FocusedInput, InputFocus,
+        tab_navigation::{TabGroup, TabIndex},
+    },
     picking::hover::Hovered,
     prelude::*,
     render::render_resource::BlendState,
     tasks::{Task, futures::check_ready},
     text::{EditableText, TextCursorStyle, TextEditChange},
-    ui::Selected,
+    ui::{InteractionDisabled, Selectable, Selected},
     ui_widgets::{
-        Activate, Button, ControlOrientation, ListItem, SelectedTab, Tab, TabActivation, TabList,
-        TextInput, ValueChange, listbox_update_selection, tablist_self_update,
+        Activate, ActivateOnPress, ActiveDescendant, Button, ControlOrientation, ListBox, ListItem,
+        ReselectListRow, SelectedTab, Tab, TabActivation, TabList, TextInput, ValueChange,
+        listbox_update_selection, tablist_self_update,
     },
 };
 use bevy_egui::prelude::*;
@@ -46,6 +51,7 @@ use parser::BeatMapOsu;
 
 mod components;
 mod settings;
+mod theme;
 use settings::*;
 
 pub struct MenuPlugin;
@@ -59,7 +65,7 @@ impl Plugin for MenuPlugin {
             .init_state::<ShownTab>()
             .add_systems(StateTransition, apply_display_in_state::<ShownTab>)
             .add_systems(StateTransition, apply_display_in_state::<AppState>)
-            .add_systems(Update, (style_tab_header, settings::reset_on_keypress))
+            .add_systems(Update, settings::reset_on_keypress)
             // TODO: move to debug
             .add_observer(
                 |e: On<PointerClick>,
@@ -459,14 +465,13 @@ fn main_menu_scene(beatmaps: ResMut<OsuBeatMaps>) -> impl Scene {
         Node {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
-            row_gap: spacing::SM,
             justify_items: JustifyItems::Start,
             overflow: Overflow::hidden(),
             width: vw(100.),
             height: vh(100.),
         }
 
-        ThemeBackgroundColor(tokens::WINDOW_BG)
+        ThemeBackgroundColor(tokens::MENU_BG)
         MainMenu
         Children [
             @header()
@@ -492,6 +497,7 @@ fn main_menu_scene(beatmaps: ResMut<OsuBeatMaps>) -> impl Scene {
 
 fn main_tab(beatmaps: &OsuBeatMaps) -> impl Scene {
     bsn! {
+        @ui::card(false)
         Node {
             display: Display::Flex,
             flex_direction: FlexDirection::Column,
@@ -502,9 +508,9 @@ fn main_tab(beatmaps: &OsuBeatMaps) -> impl Scene {
             height: percent(100.),
         }
         ThemeBorderColor(tokens::MENU_BORDER)
-        @ui::card(true)
-
+        ThemeBackgroundColor(tokens::MENU_BG)
         Children [
+            #SearchBar
             @search_bar()
             --
             #SelectorGrid
@@ -543,14 +549,13 @@ fn beatmap_version_selector() -> impl Scene {
                         ThemeBorderColor({tokens::GROUP_BORDER})
                         Node {
                             padding: spacing::MD,
-                            border: spacing::space(0.5),
                             align_items: AlignItems::Center,
-                            margin: UiRect::bottom(spacing::SM),
 
                             width: spacing::space(80.),
                             height: spacing::LG,
                             overflow: Overflow::hidden(),
                         }
+                        ActivateOnPress
                         on(move |_: On<Activate>, mut commands: Commands| {
                             commands.run_system_cached_with(scenarios::osu, ver.clone());
                             commands.set_state(AppState::InGame);
@@ -606,17 +611,14 @@ fn beatmap_selector_list(maps: &OsuBeatMaps) -> Vec<impl Scene> {
                 @FeathersListRow
                 Node {
                     padding: spacing::MD,
-                    border: spacing::space(0.5),
                     align_items: AlignItems::Center,
-                    margin: UiRect::bottom(spacing::SM),
 
                     width: spacing::space(80.),
                     height: spacing::LG,
                 }
                 // Button
                 ListItem
-                ThemeBackgroundColor({tokens::LISTROW_BG})
-                ThemeBorderColor({tokens::GROUP_BORDER})
+                ThemeBackgroundColor(tokens::LISTROW_BG)
                 TabIndex(-1)
                 beatmap_group
                 Children [
@@ -644,52 +646,120 @@ fn beatmap_selector(maps: &OsuBeatMaps) -> impl Scene {
             BeatmapSelector
 
             on(|event: On<ValueChange<Entity>>, mut commands: Commands, version_selector: Query<Entity, With<BeatmapVersionSelector>>| -> Result {
-                let selector =  version_selector.single()?;
+                let selector = version_selector.single()?;
                 commands.trigger(BeatmapGroupSelected {entity: selector, beatmap_group: event.value});
                 Ok(())
             })
             on(listbox_update_selection)
+            on(listbox_on_row_press)
 
     }
 }
 
-fn style_tab_header(
-    q_header: Query<(Entity, Has<Selected>, &Hovered, &ThemeBorderColor), With<TabHeader>>,
+fn listbox_on_row_press(
+    mut ev: On<PointerPress>,
+    q_listbox: Query<(), With<ListBox>>,
+    q_listitems: Query<(Has<Selected>, Has<InteractionDisabled>), With<ListItem>>,
+    q_parents: Query<&ChildOf>,
+    q_children: Query<&Children>,
     mut commands: Commands,
 ) {
-    for (entity, selected, hovered, border) in q_header.iter() {
-        let border_token = match (selected, hovered.0) {
-            (true, _) => tokens::FOCUS_RING,
-            (_, true) => tokens::FOCUS_RING,
-            (false, false) => tokens::MENU_BORDER,
+    if q_listbox.contains(ev.entity) {
+        // Processing clicks at the listbox level, not the list item level, so that we can
+        // do exclusion. Starting with the original target, search upward for a list row.
+        let row_id = if q_listitems.contains(ev.original_event_target()) {
+            ev.original_event_target()
+        } else {
+            // Search ancestors for the first list row
+            let mut found_row = None;
+            for ancestor in q_parents.iter_ancestors(ev.original_event_target()) {
+                if q_listbox.contains(ancestor) {
+                    // We reached a list box before finding a list row, bail out
+                    return;
+                }
+                if q_listitems.contains(ancestor) {
+                    found_row = Some(ancestor);
+                    break;
+                }
+            }
+
+            match found_row {
+                Some(row) => row,
+                None => return, // No list row found in the ancestor chain
+            }
         };
-        if border.0 != border_token {
-            commands
-                .entity(entity)
-                .insert(ThemeBorderColor(border_token));
+
+        // Clicking sets the active descendant, even if disabled
+        commands
+            .entity(ev.entity)
+            .insert(ActiveDescendant(Some(row_id)));
+
+        // List row is disabled.
+        if let (_, disabled) = q_listitems.get(row_id).unwrap()
+            && disabled
+        {
+            return;
         }
+
+        // Gather all the enabled list box descendants for exclusion.
+        let all_rows = q_children
+            .iter_descendants(ev.entity)
+            .filter_map(|child_id| match q_listitems.get(child_id) {
+                Ok((selected, false)) => Some((child_id, selected)),
+                Ok((_, true)) | Err(_) => None,
+            })
+            .collect::<Vec<_>>();
+
+        if all_rows.is_empty() {
+            return; // No enabled list rows in the group
+        }
+
+        // Pick out the list row that is currently checked.
+        ev.propagate(false);
+        let current_row = all_rows
+            .iter()
+            .find(|(_, checked)| *checked)
+            .map(|(id, _)| *id);
+
+        if current_row == Some(row_id) {
+            // If click the currently checked list row, send a reselect but no value change
+            commands.trigger(ReselectListRow {
+                source: ev.entity,
+                row: row_id,
+            });
+            return;
+        }
+
+        // Trigger the on_change event for the newly checked list row
+        commands.trigger(ValueChange::<Entity> {
+            source: ev.entity,
+            value: row_id,
+            is_final: true,
+        });
     }
 }
 
-#[derive(Component, Clone, Copy, Default)]
-struct TabHeader;
 fn tab_header(label: &'static str, s: ShownTab) -> impl Scene {
     bsn! {
-        on(move |_: On<Add<Selected>>, mut commands: Commands| {
+        on(move |ev: On<Add<Selected>>, mut commands: Commands| {
+            commands.entity(ev.entity).insert(ThemeBackgroundColor(tokens::PANE_HEADER_BG));
             commands.set_state(s);
         })
+        on(move |ev: On<Remove<Selected>>, mut commands: Commands| {
+            commands.entity(ev.entity).insert(ThemeBackgroundColor(tokens::WINDOW_BG));
+        })
         Tab
-        TabHeader
         Hovered
         ThemeBackgroundColor(tokens::WINDOW_BG)
-        ThemeBorderColor(tokens::MENU_BORDER)
+        ui::base::Background(tokens::WINDOW_BG)
+        ui::pressed::Background(tokens::MENUITEM_BG)
+        ui::selected::Background(tokens::MENUITEM_BG)
         Node {
             align_items: AlignItems::Center,
             height: percent(100.),
 
             width: spacing::space(80.),
             justify_content: JustifyContent::Center,
-            border: px(2.)
         }
         Children [
             Text(label)
@@ -714,14 +784,16 @@ fn header() -> impl Scene {
         ThemedText
         ThemeBackgroundColor(tokens::MENU_BG)
 
-        InheritableThemeTextColor(tokens::BUTTON_TEXT)
+        InheritableThemeTextColor(tokens::PANE_HEADER_TEXT)
 
         TabGroup
         Children [
             Node {
                 flex_grow: 1.,
-                height: percent(100.)
+                height: percent(100.),
+                border: UiRect::bottom(ui::XS)
             }
+            ThemeBorderColor(tokens::PANE_HEADER_BORDER)
             TabList {
                 orientation: ControlOrientation::Horizontal,
                 activation: TabActivation::Manual,
@@ -801,6 +873,16 @@ fn search_bar() -> impl Scene {
                 width: em(50),
                 padding: em(0.5)
             }
+            on(|ev: On<FocusGained>, mut commands: Commands| {
+                commands.entity(ev.entity).insert(ThemeBorderColor(
+                    tokens::FOCUS_RING
+                ));
+            })
+            on(|ev: On<FocusLost>, mut commands: Commands| {
+                commands.entity(ev.entity).insert(
+                    ThemeBorderColor(tokens::MENU_BORDER)
+                );
+            })
             ThemeBorderColor(tokens::MENU_BORDER)
             @ui::card(true)
             TextCursorStyle

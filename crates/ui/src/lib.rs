@@ -1,6 +1,9 @@
 use bevy::{
-    color::palettes::tailwind, feathers::FeathersPlugins,
-    input::common_conditions::input_just_pressed, input_focus::InputFocus, prelude::*,
+    color::palettes::tailwind,
+    feathers::{FeathersPlugins, theme::ThemeBackgroundColor, tokens},
+    input::common_conditions::input_just_pressed,
+    input_focus::InputFocus,
+    prelude::*,
     text::EditableText,
 };
 
@@ -22,9 +25,17 @@ pub fn spawn_widget_gallery(mut commands: Commands) {
             height: percent(100.),
             display: Display::Flex
         }
-        BackgroundColor(tailwind::GRAY_900)
+        ThemeBackgroundColor(tokens::WINDOW_BG)
         Children [
-            ValueSlider(32.)
+            @card(true)
+            Children [
+                @button("hello!")
+            ]
+            --
+            @card(false)
+            --
+            @card(false)
+            --
         ]
     });
 }

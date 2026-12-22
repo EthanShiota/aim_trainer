@@ -20,28 +20,83 @@ use bevy::settings::SaveSettingsDeferred;
 
 use ui::{space, spacing};
 
-use crate::{Crosshair, crosshair::CrosshairMaterial};
+use crate::{Crosshair, crosshair::CrosshairMaterial, menus::theme::create_theme};
 
 pub fn theme() -> UiTheme {
-    let mut base = create_dark_theme();
-    base.semantic_base.insert(
-        tokens::semantic::SURFACE_WINDOW,
-        Color::Srgba(tailwind::SLATE_800),
-    );
-
-    base.semantic_base.insert(
-        tokens::semantic::TEXT_DEFAULT,
-        Color::Srgba(tailwind::GREEN_200),
-    );
-    base.semantic_base.insert(
-        tokens::semantic::TEXT_ON_ACCENT,
-        Color::Srgba(tailwind::GREEN_300),
-    );
-
-    base.semantic_base.insert(
-        tokens::semantic::SURFACE_MENU,
-        Color::Srgba(tailwind::SLATE_800),
-    );
+    let mut base = create_theme();
+    // base.semantic_base.insert(
+    //     tokens::semantic::SURFACE_WINDOW,
+    //     Color::Srgba(tailwind::SLATE_700),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_SOLID_DEFAULT,
+    //     Color::Srgba(tailwind::SLATE_600),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_SOLID_HOVER,
+    //     Color::Srgba(tailwind::SLATE_800),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_SOLID_PRESSED,
+    //     Color::Srgba(tailwind::SLATE_700),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::TEXT_DEFAULT,
+    //     Color::Srgba(tailwind::GREEN_200),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::TEXT_ON_ACCENT,
+    //     Color::Srgba(tailwind::GREEN_300),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_ACCENT_DEFAULT,
+    //     Color::Srgba(tailwind::GREEN_300),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_ACCENT_HOVER,
+    //     Color::Srgba(tailwind::GREEN_400),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::SURFACE_MENU,
+    //     Color::Srgba(tailwind::SLATE_700),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::SURFACE_PANE_HEADER,
+    //     Color::Srgba(tailwind::SLATE_600),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::SURFACE_PANE_BODY,
+    //     Color::Srgba(tailwind::SLATE_800),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_ITEM_DEFAULT,
+    //     Color::Srgba(tailwind::SLATE_800),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_ITEM_HOVER,
+    //     Color::Srgba(tailwind::SLATE_700),
+    // );
+    //
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_FIELD_DEFAULT,
+    //     Color::Srgba(tailwind::SLATE_800),
+    // );
+    // base.semantic_base.insert(
+    //     tokens::semantic::FILL_FIELD_HOVER,
+    //     Color::Srgba(tailwind::SLATE_700),
+    // );
 
     UiTheme(base)
 }

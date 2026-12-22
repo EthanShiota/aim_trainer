@@ -27,7 +27,16 @@ pub mod spacing {
 
 pub use spacing::*;
 
-use bevy::prelude::*;
+use bevy::{
+    feathers::{
+        theme::{ThemeBackgroundColor, ThemeBorderColor, ThemeTextColor, ThemeToken},
+        tokens,
+    },
+    picking::hover::Hovered,
+    prelude::*,
+    ui::{Pressed, Selected},
+    ui_widgets::{ActivateOnPress, Button},
+};
 
 pub fn card(border: bool) -> impl Scene {
     bsn! {
@@ -38,3 +47,154 @@ pub fn card(border: bool) -> impl Scene {
         }
     }
 }
+
+pub fn button(text: &'static str) -> impl Scene {
+    bsn! {
+        hover::Background(tokens::BUTTON_PRIMARY_BG_HOVER)
+        pressed::Background(tokens::BUTTON_PRIMARY_BG_PRESSED)
+        base::Background(tokens::BUTTON_PRIMARY_BG)
+        Hovered
+        Button
+        ActivateOnPress
+        Node {
+            padding: spacing::SM,
+            border: px(2.),
+            align_items: AlignItems::Center,
+            justify_items: JustifyItems::Center,
+            width: space(32.),
+            height: space(8.)
+        }
+        Children [
+            ThemeTextColor(tokens::BUTTON_TEXT)
+            Text(text)
+        ]
+    }
+}
+
+pub struct ThemePlugin;
+impl Plugin for ThemePlugin {
+    fn build(&self, app: &mut App) {
+        app.add_systems(
+            Update,
+            (
+                (
+                    update::<ThemeBackgroundColor, base::Background, hover::Background, Hovered>,
+                    update_has::<ThemeBackgroundColor, selected::Background, Selected>,
+                    update_has::<ThemeBackgroundColor, pressed::Background, Pressed>,
+                )
+                    .chain(),
+                (
+                    update::<ThemeTextColor, base::Text, hover::Text, Hovered>,
+                    update_has::<ThemeTextColor, selected::Text, Selected>,
+                    update_has::<ThemeTextColor, pressed::Text, Pressed>,
+                )
+                    .chain(),
+                (
+                    update::<ThemeBorderColor, base::Border, hover::Border, Hovered>,
+                    update_has::<ThemeBorderColor, selected::Border, Selected>,
+                    update_has::<ThemeBorderColor, pressed::Border, Pressed>,
+                )
+                    .chain(),
+            ),
+        );
+    }
+}
+
+trait FromThemeToken {
+    fn from_theme_token(token: ThemeToken) -> Self;
+    fn to_theme_token(self) -> ThemeToken;
+}
+
+macro_rules! impl_from_theme_token {
+    ($target:ident) => {
+        impl FromThemeToken for $target {
+            fn from_theme_token(token: ThemeToken) -> Self {
+                Self(token)
+            }
+
+            fn to_theme_token(self) -> ThemeToken {
+                self.0
+            }
+        }
+    };
+}
+
+impl_from_theme_token! {ThemeBackgroundColor}
+impl_from_theme_token! {ThemeBorderColor}
+impl_from_theme_token! {ThemeTextColor}
+
+trait ThemeState {
+    fn state(&self) -> bool;
+}
+
+impl ThemeState for Hovered {
+    fn state(&self) -> bool {
+        self.0
+    }
+}
+
+fn update<Target, OutStateTheme, InStateTheme, State>(
+    q: Query<(Entity, &OutStateTheme, &InStateTheme, &State)>,
+    mut commands: Commands,
+) where
+    InStateTheme: FromThemeToken + Component + Clone,
+    OutStateTheme: FromThemeToken + Component + Clone,
+    Target: Component + FromThemeToken,
+    State: Component + ThemeState,
+{
+    for (entity, out_state, in_state, state) in q.iter() {
+        if state.state() {
+            commands
+                .entity(entity)
+                .insert(Target::from_theme_token(in_state.clone().to_theme_token()));
+        } else {
+            commands
+                .entity(entity)
+                .insert(Target::from_theme_token(out_state.clone().to_theme_token()));
+        }
+    }
+}
+
+fn update_has<Target, InStateTheme, State>(
+    q: Query<(Entity, &InStateTheme, Has<State>)>,
+    mut commands: Commands,
+) where
+    InStateTheme: FromThemeToken + Component + Clone,
+    Target: Component + FromThemeToken,
+    State: Component,
+{
+    for (entity, in_state, state) in q.iter() {
+        if state {
+            commands
+                .entity(entity)
+                .insert(Target::from_theme_token(in_state.clone().to_theme_token()));
+        }
+    }
+}
+
+macro_rules! impl_theme_state {
+    ($name:ident) => {
+        pub mod $name {
+            use crate::components::FromThemeToken;
+            use bevy::{feathers::theme::ThemeToken, picking::hover::Hovered, prelude::*};
+            #[derive(Component, FromTemplate, Clone)]
+            #[require(Hovered)]
+            pub struct Background(pub ThemeToken);
+            #[derive(Component, FromTemplate, Clone)]
+            #[require(Hovered)]
+            pub struct Text(pub ThemeToken);
+            #[derive(Component, FromTemplate, Clone)]
+            #[require(Hovered)]
+            pub struct Border(pub ThemeToken);
+
+            impl_from_theme_token! {Background}
+            impl_from_theme_token! {Text}
+            impl_from_theme_token! {Border}
+        }
+    };
+}
+
+impl_theme_state! {hover}
+impl_theme_state! {base}
+impl_theme_state! {pressed}
+impl_theme_state! {selected}
