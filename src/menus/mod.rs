@@ -61,7 +61,7 @@ impl Plugin for MenuPlugin {
             .insert_resource(components::theme())
             .add_systems(Startup, (setup_egui_camera, main_menu_spawner))
             .add_systems(Update, load_selected_file_async)
-            .add_plugins(FeathersCorePlugin)
+            .add_plugins(ui::UiPlugin)
             .init_state::<ShownTab>()
             .add_systems(StateTransition, apply_display_in_state::<ShownTab>)
             .add_systems(StateTransition, apply_display_in_state::<AppState>)

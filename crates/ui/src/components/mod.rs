@@ -6,7 +6,8 @@ mod value_slider;
 pub use display_in_state::{DisplayInState, apply_display_in_state};
 pub use hud::{ResourceDisplay, ResourceDisplayPlugin};
 pub use layout::*;
-pub use value_slider::ValueSlider;
+pub(crate) use value_slider::ValueSliderPlugin;
+pub use value_slider::{ValueSlider, ValueSliderSoftLimit};
 
 pub mod spacing {
     #![allow(unused)]
@@ -134,7 +135,7 @@ impl ThemeState for Hovered {
 }
 
 fn update<Target, OutStateTheme, InStateTheme, State>(
-    q: Query<(Entity, &OutStateTheme, &InStateTheme, &State)>,
+    q: Query<(Entity, &OutStateTheme, Option<&InStateTheme>, &State)>,
     mut commands: Commands,
 ) where
     InStateTheme: FromThemeToken + Component + Clone,
@@ -143,7 +144,9 @@ fn update<Target, OutStateTheme, InStateTheme, State>(
     State: Component + ThemeState,
 {
     for (entity, out_state, in_state, state) in q.iter() {
-        if state.state() {
+        if state.state()
+            && let Some(in_state) = in_state
+        {
             commands
                 .entity(entity)
                 .insert(Target::from_theme_token(in_state.clone().to_theme_token()));

@@ -184,7 +184,6 @@ fn main() {
             database::DatabasePlugin,
             crosshair::CrosshairPlugin,
             hud::HudPlugin,
-            ui::ThemePlugin,
         ))
         .add_plugins(SettingsPlugin::new("com.github.EthanShiota.aim_trainer"))
         .init_resource::<GameSettings>()
