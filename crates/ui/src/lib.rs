@@ -39,7 +39,11 @@ pub fn spawn_widget_gallery(mut commands: Commands) {
             base::Background(tokens::MENU_BG)
             --
             @card(false)
-            ValueSlider::<f64>(22.)
+            Children [
+                Text("hello")
+                --
+                ValueSlider::<f64>(22.)
+            ]
             --
         ]
     });

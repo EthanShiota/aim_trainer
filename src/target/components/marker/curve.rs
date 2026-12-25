@@ -310,6 +310,7 @@ fn on_spawn_hint(
                 commands
                     .entity(e.event_target())
                     .insert(Target::Marker)
+                    .insert(Active)
                     // .insert(Lifetime::duration(anim_duration))
                     .insert(SliderScorer { total, hits: 0 });
 

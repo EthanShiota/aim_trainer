@@ -1,10 +1,11 @@
+mod actions;
+mod beat_map;
 mod crosshair;
 mod edit_mode;
 mod effects;
 mod hud;
 mod input;
 mod menus;
-mod scenarios;
 mod scoreing;
 mod state;
 mod target;
@@ -27,14 +28,14 @@ use std::hash::Hash;
 use bevy::light::Skybox;
 use bevy::picking::PickingSettings;
 use bevy_egui::prelude::*;
+use bevy_enhanced_input::prelude::*;
 
 use bevy::prelude::*;
 
+use crate::beat_map::RectangularTransform;
 use crate::crosshair::CrosshairMaterial;
 use crate::input::Hovered;
 use crate::menus::DisplayInState;
-use crate::scenarios::RectangularTransform;
-use crate::scoreing::Score;
 use crate::target::{CurveMarker, CurveMarkerMaterial, Marker, TargetMarker, TargetResource};
 use fps_camera::{FPSCamera, FPSCameraPlugin, GrabMouse, PlayerControllerPlugin};
 
@@ -155,25 +156,11 @@ fn main() {
                     ..default()
                 }),
             FrameTimeDiagnosticsPlugin::default(),
-            //bevy::dev_tools::picking_debug::DebugPickingPlugin,
         ))
-        // .insert_resource(DebugPickingMode::Noisy)
-        // .add_systems(
-        //     PreUpdate,
-        //     (|mut mode: ResMut<DebugPickingMode>| {
-        //         *mode = match *mode {
-        //             DebugPickingMode::Disabled => DebugPickingMode::Normal,
-        //             _ => DebugPickingMode::Disabled,
-        //         };
-        //     })
-        //     .distributive_run_if(bevy::input::common_conditions::input_just_pressed(
-        //         KeyCode::F3,
-        //     )),
-        // )
+        .add_plugins((EguiPlugin::default(), EnhancedInputPlugin))
         .add_plugins((
             FPSCameraPlugin,
             PlayerControllerPlugin,
-            EguiPlugin::default(),
             edit_mode::EditPlugin,
             menus::MenuPlugin,
             scoreing::ScoringPlugin,
@@ -194,7 +181,7 @@ fn main() {
         .add_audio_source::<AudioBuffer>()
         // INFO: Setup world when entering game
         // lights + camera + ui
-        .add_systems(OnEnter(AppState::InGame), setup_ui)
+        .add_systems(OnEnter(AppState::InGame), spawn_crosshair)
         .add_systems(Update, bevy::ui::widget::update_viewport_render_target_size)
         // INFO: Egui context systems
         .add_systems(
@@ -238,7 +225,6 @@ fn debug_window(
     q_mat: Query<&MeshMaterial3d<CurveMarkerMaterial>>,
     mut commands: Commands,
     time: Res<Time<Virtual>>,
-    score: Option<Res<Score>>,
 ) -> Result {
     if let Some(mut target_resource) = target_resource {
         egui::Window::new("Target Resource").show(contexts.ctx_mut()?, |ui| {
@@ -292,7 +278,7 @@ fn debug_window(
 #[derive(Resource)]
 pub struct Crosshair(pub Handle<CrosshairMaterial>);
 
-fn setup_ui(
+fn spawn_crosshair(
     mut commands: Commands,
     mut crosshair_materials: ResMut<Assets<CrosshairMaterial>>,
     crosshair_settings: Res<CrosshairSettings>,
@@ -333,18 +319,6 @@ impl Decodable for AudioBuffer {
     }
 }
 
-fn terrian(asset_server: ResMut<AssetServer>, mut commands: Commands) {
-    let gltf_scene: Handle<WorldAsset> =
-        asset_server.load(GltfAssetLabel::Scene(0).from_asset("terrain/terrian.glb"));
-    commands.spawn_scene(bsn! {
-        #Terrain
-        WorldAssetRoot(gltf_scene)
-        Transform {
-            scale: Vec3::splat(10.)
-        }
-        DespawnOnExit::<AppState>(AppState::InGame)
-    });
-}
 fn light_and_cameras(
     mut commands: Commands,
     game_settings: Res<GameSettings>,

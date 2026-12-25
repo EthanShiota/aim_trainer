@@ -1,4 +1,6 @@
 use super::Hovered;
+use bevy_enhanced_input::prelude::*;
+use log::kv::ToValue;
 use std::{
     f32::consts::PI,
     sync::{Arc, Mutex},
@@ -12,6 +14,7 @@ mod components;
 pub mod events;
 pub mod messages;
 mod target_material;
+use bevy_enhanced_input::action::events::ActionEvents;
 pub use components::*;
 pub use target_material::TargetMaterial;
 
@@ -21,7 +24,7 @@ pub struct DebugMode(pub bool);
 mod target_resource;
 pub use target_resource::TargetResource;
 
-use crate::{AppState, GameplaySettings, input::InputMessage};
+use crate::{AppState, actions::FireWeapon};
 
 pub struct TargetPlugin;
 
@@ -52,7 +55,13 @@ impl Plugin for TargetPlugin {
                 PreUpdate,
                 (cull_active, add_effect, sync_effect)
                     .chain_weak()
-                    .after(crate::input::InputSet),
+                    // InputSet Updates raycasts and hover component
+                    .after(crate::input::InputSet)
+                    // Targets are destroyed in the trigger step
+                    .before(EnhancedInputSystems::Trigger)
+                    // Input is updated, need to add effect before target is destroyed and after
+                    // input is updated
+                    .after(EnhancedInputSystems::Update),
             )
             // INFO: Gizmo
             .insert_gizmo_config(
@@ -131,7 +140,6 @@ fn setup_plugin(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>) {
 pub struct Active;
 
 fn add_effect(
-    target_resource: Res<TargetResource>,
     hovered: Query<
         (
             Entity,
@@ -143,21 +151,17 @@ fn add_effect(
     >,
     q_curve: Query<(), With<CurveMarker>>,
     mut commands: Commands,
-    mut reader: MessageReader<InputMessage>,
+    events: Query<&ActionEvents, With<Action<FireWeapon>>>,
 ) {
     let mut hovered = hovered.into_iter().sort::<&Marker>();
     let Some(mut target) = hovered.next() else {
         return;
     };
 
-    for msg in reader.read() {
-        if let InputMessage::FireWeapon = msg
-            && q_curve.contains(target.0)
-        {
-            target.3.scale = Vec3::splat(1.5);
+    if events.iter().any(|e| e.contains(ActionEvents::FIRE)) && q_curve.contains(target.0) {
+        target.3.scale = Vec3::splat(1.5);
 
-            commands.entity(target.0).insert(Active);
-        }
+        commands.entity(target.0).insert(Active);
     }
 }
 
@@ -182,18 +186,16 @@ fn sync_effect(
 }
 
 fn cull_active(
-    mut reader: MessageReader<InputMessage>,
+    events: Query<&Action<FireWeapon>>,
     mut commands: Commands,
     q_active: Query<Entity, With<Active>>,
 ) {
-    let pressed = reader
-        .read()
-        .any(|msg| matches!(msg, InputMessage::FireWeaponHeld));
+    if events.iter().any(|a| **a) {
+        return;
+    }
 
     // Remove active from all active
-    if !pressed {
-        for active in q_active.into_iter() {
-            commands.entity(active).remove::<Active>();
-        }
+    for active in q_active.into_iter() {
+        commands.entity(active).remove::<Active>();
     }
 }

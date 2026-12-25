@@ -41,7 +41,7 @@ use ui::spacing;
 use zip::{ZipArchive, result::ZipError};
 
 use crate::{
-    AppState, GameState, PlayerCamera, menus::components::ShownTab, scenarios, scoreing::Score,
+    AppState, GameState, PlayerCamera, beat_map, menus::components::ShownTab, scoreing::Score,
 };
 
 pub use ui::{DisplayInState, apply_display_in_state};
@@ -557,7 +557,7 @@ fn beatmap_version_selector() -> impl Scene {
                         }
                         ActivateOnPress
                         on(move |_: On<Activate>, mut commands: Commands| {
-                            commands.run_system_cached_with(scenarios::osu, ver.clone());
+                            commands.run_system_cached_with(beat_map::osu, ver.clone());
                             commands.set_state(AppState::InGame);
                         })
 

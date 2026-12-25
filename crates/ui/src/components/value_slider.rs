@@ -8,6 +8,7 @@ use bevy::{
     feathers::tokens,
     input::mouse::AccumulatedMouseMotion,
     input_focus::{FocusLost, InputFocus},
+    picking::cursor::EntityCursor,
     prelude::*,
     text::{EditableText, TextCursorStyle, TextEditChange},
     ui_widgets::TextInput,
@@ -51,28 +52,38 @@ where
             .unwrap()
             .0
             .to_string();
-        world
-            .commands()
-            .entity(ctx.entity)
-            .apply_scene(bsn! {
-                Node {
-                    width: px(200.),
-                    height: px(30.)
-                }
-                base::Background(tokens::MENUITEM_BG)
-                hover::Background(tokens::MENUITEM_BG_HOVER)
-                EditableText::new(inital_value)
-                TextInput
+        world.commands().entity(ctx.entity).apply_scene(bsn! {
+            Node {
+                width: px(150.),
+                height: em(1.2),
+                box_sizing: BoxSizing::ContentBox,
+                border_radius: px(5.),
+                padding: UiRect::vertical(em(0.25)),
+                border: px(2),
+                justify_content: JustifyContent::Center,
+                align_content: AlignContent::Center,
+            }
+            TextLayout {
+                justify: Justify::Center,
+            }
+            base::Border(tokens::MENU_BORDER)
+            hover::Border(tokens::FOCUS_RING)
+            base::Background(tokens::MENUITEM_BG)
+            hover::Background(tokens::MENUITEM_BG_HOVER)
+            base::Text(tokens::TEXT_MAIN)
+            EditableText::new(inital_value)
+            TextInput
 
-                TextCursorStyle {
-                    unfocused_selection_color: Color::NONE,
-                }
-            })
-            .observe(validate::<T>)
-            .observe(on_click)
-            .observe(on_focus_loss::<T>)
-            .observe(on_drag_end::<T>)
-            .observe(on_drag_start);
+            TextCursorStyle {
+                unfocused_selection_color: Color::NONE,
+            }
+            EntityCursor::System(bevy::window::SystemCursorIcon::EwResize)
+            on(validate::<T>)
+            on(on_click)
+            on(on_focus_loss::<T>)
+            on(on_drag_end::<T>)
+            on(on_drag_start)
+        });
     }
 }
 
